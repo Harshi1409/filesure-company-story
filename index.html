@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Company story</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8f7;--card:#fff;--ink:#14302b;--mute:#566b66;--line:#d5dfdc;--up:#0f766e;--loss:#b42318;--warn:#8a5300;--warnbg:#fff3d6;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c1a;--card:#172825;--ink:#e6f0ed;--mute:#9db3ad;--line:#2c433e;--up:#4fd1c0;--loss:#ff8a7e;--warn:#ffd27a;--warnbg:#3a2e14}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'Public Sans',system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:760px;margin:auto;padding:24px 18px 64px}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15}
+h1{font-size:clamp(1.8rem,6vw,3rem);margin:8px 0 14px}
+h2{font-size:1.4rem;margin:44px 0 12px}
+.mute,small{color:var(--mute)}
+.row{display:grid;grid-template-columns:4.8rem 1fr 7rem;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.row b{text-align:right}
+.bar{height:16px;background:var(--up);min-width:3px;border-radius:0 3px 3px 0}
+.bar.loss{background:var(--loss)}
+.bar.est{background:repeating-linear-gradient(45deg,var(--up) 0 5px,transparent 5px 8px)}
+.year{border-left:3px solid var(--line);padding:0 0 20px 16px}
+.year li{margin:6px 0}
+ul{padding-left:18px}
+.flag{background:var(--warnbg);color:var(--warn);padding:10px 12px;border-radius:6px;margin:8px 0}
+.load{margin-top:48px;border-top:1px solid var(--line);padding-top:16px}
+textarea{width:100%;height:90px;margin:8px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:8px}
+button,input{font:inherit;max-width:100%}
+button{padding:8px 14px;background:var(--ink);color:var(--bg);border:0;border-radius:6px;cursor:pointer}
+#error{color:var(--loss);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<div id="story"></div>
+<details class="load"><summary>Show another company's filings</summary>
+<p><input type="file" id="file" accept=".json,.txt" aria-label="Choose a filings file"></p>
+<textarea id="text" placeholder="Or paste the filings JSON here" aria-label="Filings JSON"></textarea>
+<button id="go">Show story</button>
+<p id="error" role="alert"></p>
+</details>
+</main>
+<script>
+const SAMPLE = {"note":"This company and every figure are made up.","company":"Tarangini Packaging Private Limited","filings":[{"id":"S1001","form":"Incorporation","filed":"2016-07-11","financial_year":null,"directors":["Meera Joshi","Arvind Rao"],"capital_inr":100000},{"id":"S1014","form":"Accounts","filed":"2017-10-28","financial_year":"2016-17","unit":"rupees","revenue":1840000,"profit":-310000},{"id":"S1015","form":"Annual return","filed":"2017-11-26","financial_year":"2016-17","shareholders":2},{"id":"S1042","form":"Accounts","filed":"2018-10-30","financial_year":"2017-18","unit":"lakhs","revenue":96.4,"profit":4.1},{"id":"S1043","form":"Annual return","filed":"2018-11-29","financial_year":"2017-18","shareholders":2},{"id":"S1077","form":"Share allotment","filed":"2019-02-15","financial_year":null,"shares":15000,"raised_inr":4500000},{"id":"S1081","form":"Accounts","filed":"29/10/2019","financial_year":"2018-19","unit":"lakhs","revenue":214.7,"profit":18.2},{"id":"S1081","form":"Accounts","filed":"2019-10-29","financial_year":"2018-19","unit":"lakhs","revenue":214.7,"profit":18.2},{"id":"S1102","form":"Loan registered","filed":"2020-01-20","financial_year":null,"lender":"Sample Bank","amount_inr":12000000},{"id":"S1129","form":"Accounts","filed":"2021-01-12","financial_year":"2019-20","unit":"lakhs","revenue":198.3,"profit":-22.6},{"id":"S1130","form":"Director left","filed":"2020-12-02","financial_year":null,"name":"Arvind Rao"},{"id":"S1131","form":"Director joined","filed":"2020-12-02","financial_year":null,"name":"Farah Khan"},{"id":"S1166","form":"Accounts","filed":"2022-10-27","financial_year":"2021-22","unit":"lakhs","revenue":402.9,"profit":31.5},{"id":"S1171","form":"Accounts","filed":"2022-12-15","financial_year":"2021-22","unit":"lakhs","revenue":412.9,"profit":29.8,"note":"Revised"},{"id":"S1190","form":"Loan repaid","filed":"2019-06-30","financial_year":null,"lender":"Sample Bank","amount_inr":12000000},{"id":"S1204","form":"Accounts","filed":"2023-10-29","financial_year":"2022-23","unit":"crores","revenue":6.38,"profit":0.54},{"id":"S1205","form":"Annual return","filed":"2023-11-28","financial_year":"2022-23","shareholders":5},{"id":"S1239","form":"Accounts","filed":"2024-10-30","financial_year":"2023-24","unit":"lakhs","revenue":8.91,"profit":0.77},{"id":"S1266","form":"Accounts","filed":"2025-10-30","financial_year":"2024-25","unit":"lakhs","revenue":1124.6,"profit":102.3}]};
+const UNITS = {rupees:1, lakhs:1e5, crores:1e7};
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? 'not stated').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = v => typeof v === 'number' && isFinite(v);
+function money(r) {
+  if (!num(r)) return 'not stated';
+  const a = Math.abs(r), s = r < 0 ? '−' : '';
+  const f = n => n.toLocaleString('en-IN', {maximumFractionDigits: 2});
+  return s + '₹' + (a >= 1e7 ? f(a/1e7) + ' crore' : a >= 1e5 ? f(a/1e5) + ' lakh' : f(a));
+}
+function parseDate(s) {
+  let m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s), y, mo, d;
+  if (m) [, y, mo, d] = m;
+  else if ((m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s))) [, d, mo, y] = m;
+  else return null;
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return t.getUTCMonth() === mo - 1 ? t : null;
+}
+const fyStart = d => d.getUTCFullYear() - (d.getUTCMonth() < 3 ? 1 : 0);
+const fyName = y => y + '-' + String((y + 1) % 100).padStart(2, '0');
+const day = d => d ? d.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'}) : 'date unreadable';
+
+function analyse(data) {
+  if (!data || !Array.isArray(data.filings)) throw Error('This file needs a "filings" list.');
+  const notes = [], seen = new Set(), list = [];
+  for (const raw of data.filings) {
+    if (!raw || typeof raw !== 'object') { notes.push('Skipped an entry that is not a filing.'); continue; }
+    const date = parseDate(raw.filed);
+    const key = JSON.stringify([raw.id, raw.form, date ? +date : raw.filed, raw.financial_year, raw.revenue, raw.profit, raw.name, raw.amount_inr, raw.shares]);
+    if (seen.has(key)) { notes.push(`Filing ${raw.id} appears more than once (dates written differently or repeated). We counted it once.`); continue; }
+    seen.add(key);
+    if (!date) notes.push(`Filing ${raw.id} has a date we cannot read: "${raw.filed}".`);
+    list.push({...raw, date});
+  }
+  list.sort((a, b) => (a.date || 0) - (b.date || 0));
+
+  const byYear = {};
+  for (const f of list.filter(f => f.form === 'Accounts')) {
+    const y = parseInt(f.financial_year, 10), u = UNITS[f.unit];
+    if (!y || y < 1900 || y > 2200) { notes.push(`Accounts ${f.id} have no usable financial year, so they are left out of the charts.`); continue; }
+    if (!u) notes.push(`Accounts ${f.id} use an unknown unit, so their figures are not shown.`);
+    const a = {id: f.id, y, date: f.date, revenue: u && num(f.revenue) ? f.revenue * u : null, profit: u && num(f.profit) ? f.profit * u : null, filedAs: `${f.revenue} ${f.unit}`};
+    const old = byYear[y];
+    if (old) {
+      notes.push(`FY ${fyName(y)} was filed twice with different details. We show the later filing (${a.id}): revenue ${money(a.revenue)}, profit ${money(a.profit)}. The earlier one (${old.id}) said revenue ${money(old.revenue)}, profit ${money(old.profit)}.`);
+      a.revised = true;
+    }
+    byYear[y] = a;
+  }
+  const accounts = Object.values(byYear).sort((a, b) => a.y - b.y);
+
+  // A figure about 100 times out from both neighbouring years is probably a lakh/crore mix-up
+  const filed = accounts.map(a => a.revenue);
+  accounts.forEach((a, i) => {
+    const p = filed[i-1], n = filed[i+1], v = filed[i];
+    if (!(p > 0 && n > 0 && v > 0)) return;
+    const fix = v < Math.min(p, n) / 20 ? 100 : v > Math.max(p, n) * 20 ? 0.01 : 0;
+    if (!fix || v * fix < Math.min(p, n) / 3 || v * fix > Math.max(p, n) * 3) return;
+    a.est = true; a.revenue *= fix; if (a.profit !== null) a.profit *= fix;
+    notes.push(`FY ${fyName(a.y)} (${a.id}) was filed as revenue ${a.filedAs}, which is out of line with the years around it. We think the unit is wrong and show ${money(a.revenue)}. This is our estimate: please check the original document.`);
+  });
+
+  if (accounts.length) {
+    const lastDue = fyStart(new Date()) - 1 - (new Date().getMonth() >= 3 && new Date().getMonth() < 11 ? 1 : 0);
+    for (let y = accounts[0].y; y <= Math.min(lastDue, accounts[0].y + 100); y++)
+      if (!byYear[y]) notes.push(`No accounts for FY ${fyName(y)} are in this data. Check whether they were filed.`);
+    const returns = new Set(list.filter(f => f.form === 'Annual return').map(f => parseInt(f.financial_year, 10)));
+    const gaps = accounts.filter(a => !returns.has(a.y)).map(a => fyName(a.y));
+    if (gaps.length) notes.push(`No annual return is in this data for: ${gaps.join(', ')}.`);
+  }
+  for (const r of list.filter(f => f.form === 'Loan repaid')) {
+    const loan = list.find(f => f.form === 'Loan registered' && f.lender === r.lender && f.amount_inr === r.amount_inr);
+    if (!loan || r.date < loan.date) notes.push(`The repayment of ${money(r.amount_inr)} to ${r.lender} (${r.id}, ${day(r.date)}) ${loan ? 'is dated before the loan was registered (' + day(loan.date) + ')' : 'has no matching loan'}. We cannot confirm whether this loan is still open.`);
+  }
+  return {company: data.company, note: data.note, list, accounts, notes};
+}
+
+function describe(f) {
+  switch (f.form) {
+    case 'Incorporation': return `Company started. Directors: ${esc([].concat(f.directors || []).join(', '))}. Capital ${money(f.capital_inr)}.`;
+    case 'Accounts': return `Accounts filed for FY ${esc(f.financial_year)}${f.note ? ' (' + esc(f.note) + ')' : ''}.`;
+    case 'Annual return': return `Annual return filed: ${esc(f.shareholders)} shareholders.`;
+    case 'Share allotment': return `Raised ${money(f.raised_inr)} by issuing ${num(f.shares) ? f.shares.toLocaleString('en-IN') : 'new'} shares.`;
+    case 'Loan registered': return `Loan of ${money(f.amount_inr)} from ${esc(f.lender)} registered.`;
+    case 'Loan repaid': return `Loan of ${money(f.amount_inr)} to ${esc(f.lender)} marked repaid. See the checks above.`;
+    case 'Director joined': return `${esc(f.name)} joined as director.`;
+    case 'Director left': return `${esc(f.name)} left as director.`;
+    default: return `${esc(f.form)} filed.`;
+  }
+}
+
+function chart(accounts, field, title) {
+  const max = Math.max(1, ...accounts.map(a => Math.abs(a[field] || 0)));
+  let rows = '';
+  for (let i = 0; i < accounts.length; i++) {
+    const a = accounts[i], prev = accounts[i-1];
+    if (prev && a.y - prev.y > 1) rows += `<div class="row"><span>${a.y - prev.y > 2 ? 'Gap' : fyName(prev.y + 1)}</span><small>No accounts in this data</small><b>?</b></div>`;
+    const v = a[field];
+    rows += `<div class="row"><span>${fyName(a.y)}</span><div>${v === null ? '' : `<div class="bar ${v < 0 ? 'loss' : a.est ? 'est' : ''}" style="width:${Math.abs(v)/max*100}%"></div>`}</div><b>${money(v)}${v < 0 ? ' loss' : ''}${a.est ? ' *' : a.revised ? ' †' : ''}</b></div>`;
+  }
+  return `<h2>${title}</h2>${rows}`;
+}
+
+function render(data) {
+  const s = analyse(data);
+  const known = s.accounts.filter(a => a.revenue !== null);
+  const first = known[0], last = known[known.length - 1];
+  const losses = s.accounts.filter(a => a.profit < 0).map(a => fyName(a.y));
+  let headline = 'There are no accounts to tell a money story yet.';
+  if (known.length === 1) headline = `Revenue was ${money(last.revenue)} in FY ${fyName(last.y)}.`;
+  if (known.length > 1) headline = `Revenue went from ${money(first.revenue)} in ${fyName(first.y)} to ${money(last.revenue)} in ${fyName(last.y)}.`;
+  const years = {};
+  for (const f of s.list) (years[f.date ? fyStart(f.date) : 'x'] ||= []).push(f);
+  const timeline = Object.keys(years).sort().map(y => `<div class="year"><h3>${y === 'x' ? 'Date unknown' : 'April ' + y + ' to March ' + (+y + 1)}</h3><ul>${years[y].map(f => `<li>${describe(f)} <small>${day(f.date)}</small></li>`).join('')}</ul></div>`).join('');
+  document.title = `${s.company || 'Company'}: company story`;
+  $('story').innerHTML = !s.list.length ? '<h1>No filings to show</h1><p>This file has an empty filings list. Choose another file below.</p>' : `
+    <p class="mute">${esc(s.company || 'Unnamed company')}</p>
+    <h1>${headline}</h1>
+    <p>${losses.length ? 'It reported a loss in ' + losses.join(', ') + '.' : s.accounts.length ? 'No loss is reported in the accounts here.' : ''} ${last && last.profit !== null ? `Latest profit: ${money(last.profit)}.` : ''}</p>
+    ${s.notes.length ? `<p class="flag"><a href="#checks" style="color:inherit">${s.notes.length} things in the filings need your attention</a></p>` : ''}
+    ${s.accounts.length ? chart(s.accounts, 'revenue', 'Revenue') + chart(s.accounts, 'profit', 'Profit or loss') + '<p><small>* estimated after a suspected unit error. † later of two filings.</small></p>' : ''}
+    <h2 id="checks">What we checked and how we handled it</h2>
+    ${s.notes.map(n => `<p class="flag">${esc(n)}</p>`).join('') || '<p>No problems found by our checks.</p>'}
+    <h2>Year by year</h2><p class="mute">Dates are filing dates, which can be later than the event.</p><br>${timeline}
+    <p><small>${s.note ? esc(s.note) : ''}</small></p>`;
+}
+
+function load(text) {
+  $('error').textContent = '';
+  try {
+    if (!text.trim()) throw Error('Nothing to read. Paste JSON or choose a file.');
+    if (text.length > 2e6) throw Error('This file is too large. The limit is 2 MB.');
+    render(JSON.parse(text));
+    scrollTo(0, 0);
+  } catch (e) {
+    $('error').textContent = e instanceof SyntaxError ? 'This is not valid JSON. Check for a missing comma or bracket.' : e.message;
+  }
+}
+$('go').onclick = () => load($('text').value);
+$('file').onchange = async e => e.target.files[0] && load(await e.target.files[0].text());
+render(SAMPLE);
+</script>
+</body>
+</html>
