@@ -15,15 +15,24 @@ h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15
 h1{font-size:clamp(1.8rem,6vw,3rem);margin:8px 0 14px}
 h2{font-size:1.4rem;margin:44px 0 12px}
 .mute,small{color:var(--mute)}
-.row{display:grid;grid-template-columns:4.8rem 1fr 7rem;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:4.5rem 1fr 8.5rem;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .row b{text-align:right}
 .bar{height:16px;background:var(--up);min-width:3px;border-radius:0 3px 3px 0}
 .bar.loss{background:var(--loss)}
 .bar.est{background:repeating-linear-gradient(45deg,var(--up) 0 5px,transparent 5px 8px)}
 .year{border-left:3px solid var(--line);padding:0 0 20px 16px}
-.year li{margin:6px 0}
+.year li{margin:10px 0}
+.year li small{display:block}
+.split{background:linear-gradient(var(--mute),var(--mute)) center/2px 100% no-repeat;padding:4px 0}
+.bar.loss{border-radius:3px 0 0 3px}
 ul{padding-left:18px}
 .flag{background:var(--warnbg);color:var(--warn);padding:10px 12px;border-radius:6px;margin:8px 0}
+.flag h3{font-size:1rem;margin-bottom:2px}
+.row span small{display:block;font-size:.75rem}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+dt{color:var(--mute);font-size:.9rem}
+dd{font-weight:600}
+.gap{grid-column:2/-1;border:2px dashed var(--line);border-radius:6px;padding:6px 10px;color:var(--mute);font-size:.85rem}
 .load{margin-top:48px;border-top:1px solid var(--line);padding-top:16px}
 textarea{width:100%;height:90px;margin:8px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:8px}
 button,input{font:inherit;max-width:100%}
@@ -120,6 +129,23 @@ function analyse(data) {
   return {company: data.company, note: data.note, list, accounts, notes};
 }
 
+const TITLES = [[/more than once/, 'Same filing listed twice'], [/filed twice/, 'Two versions of one year'], [/unit is wrong/, 'Likely wrong unit'], [/^No accounts for/, 'Missing accounts'], [/^No annual return/, 'Missing annual returns'], [/repayment/, 'Loan dates do not match'], [/date we cannot read/, 'Unreadable date']];
+const heading = n => (TITLES.find(t => t[0].test(n)) || [0, 'Please check'])[1];
+
+function today(list) {
+  const people = new Set();
+  let holders, capital, raised = 0;
+  for (const f of list) {
+    if (f.form === 'Incorporation') { [].concat(f.directors || []).forEach(n => people.add(n)); capital = f.capital_inr; }
+    if (f.form === 'Director joined') people.add(f.name);
+    if (f.form === 'Director left') people.delete(f.name);
+    if (f.form === 'Annual return') holders = f.shareholders;
+    if (f.form === 'Share allotment' && num(f.raised_inr)) raised += f.raised_inr;
+  }
+  const item = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  return `<h2>The company at a glance</h2><dl>${item('Directors', esc([...people].join(', ') || 'not stated'))}${item('Shareholders, last reported', esc(holders))}${item('Capital at start', money(capital))}${item('Raised by issuing shares', raised ? money(raised) : 'none in this data')}</dl>`;
+}
+
 function describe(f) {
   switch (f.form) {
     case 'Incorporation': return `Company started. Directors: ${esc([].concat(f.directors || []).join(', '))}. Capital ${money(f.capital_inr)}.`;
@@ -136,12 +162,16 @@ function describe(f) {
 
 function chart(accounts, field, title) {
   const max = Math.max(1, ...accounts.map(a => Math.abs(a[field] || 0)));
-  let rows = '';
+  const split = field === 'profit';
+  let rows = split ? '<p class="mute">Bars going right are profit. Bars going left are loss.</p>' : '';
   for (let i = 0; i < accounts.length; i++) {
     const a = accounts[i], prev = accounts[i-1];
-    if (prev && a.y - prev.y > 1) rows += `<div class="row"><span>${a.y - prev.y > 2 ? 'Gap' : fyName(prev.y + 1)}</span><small>No accounts in this data</small><b>?</b></div>`;
+    if (prev && a.y - prev.y > 1) rows += `<div class="row"><span>${a.y - prev.y > 2 ? 'Gap' : fyName(prev.y + 1)}</span><div class="gap">Not available: no accounts in the filings</div></div>`;
     const v = a[field];
-    rows += `<div class="row"><span>${fyName(a.y)}</span><div>${v === null ? '' : `<div class="bar ${v < 0 ? 'loss' : a.est ? 'est' : ''}" style="width:${Math.abs(v)/max*100}%"></div>`}</div><b>${money(v)}${v < 0 ? ' loss' : ''}${a.est ? ' *' : a.revised ? ' †' : ''}</b></div>`;
+    const w = v === null ? 0 : Math.abs(v) / max * (split ? 50 : 100);
+    const place = split ? `;margin-left:${v < 0 ? 50 - w : 50}%` : '';
+    const label = !split || v === null ? money(v) : (v < 0 ? 'Loss ' : 'Profit ') + money(Math.abs(v));
+    rows += `<div class="row"><span>${fyName(a.y)}${a.est ? '<small>estimate</small>' : a.revised ? '<small>revised</small>' : ''}</span><div class="${split ? 'split' : ''}">${v === null ? '' : `<div class="bar ${v < 0 ? 'loss' : a.est ? 'est' : ''}" style="width:${w}%${place}"></div>`}</div><b>${label}</b></div>`;
   }
   return `<h2>${title}</h2>${rows}`;
 }
@@ -156,17 +186,20 @@ function render(data) {
   if (known.length > 1) headline = `Revenue went from ${money(first.revenue)} in ${fyName(first.y)} to ${money(last.revenue)} in ${fyName(last.y)}.`;
   const years = {};
   for (const f of s.list) (years[f.date ? fyStart(f.date) : 'x'] ||= []).push(f);
-  const timeline = Object.keys(years).sort().map(y => `<div class="year"><h3>${y === 'x' ? 'Date unknown' : 'April ' + y + ' to March ' + (+y + 1)}</h3><ul>${years[y].map(f => `<li>${describe(f)} <small>${day(f.date)}</small></li>`).join('')}</ul></div>`).join('');
+  const dated = Object.keys(years).filter(y => y !== 'x').map(Number);
+  for (let y = Math.min(...dated); y < Math.min(Math.max(...dated), Math.min(...dated) + 100); y++) years[y] ||= [];
+  const timeline = Object.keys(years).sort().map(y => `<div class="year"><h3>${y === 'x' ? 'Date unknown' : 'April ' + y + ' to March ' + (+y + 1)}</h3><ul>${years[y].map(f => `<li>${describe(f)} <small>${day(f.date)}</small></li>`).join('') || '<li class="mute">No filings dated in this period.</li>'}</ul></div>`).join('');
   document.title = `${s.company || 'Company'}: company story`;
   $('story').innerHTML = !s.list.length ? '<h1>No filings to show</h1><p>This file has an empty filings list. Choose another file below.</p>' : `
     <p class="mute">${esc(s.company || 'Unnamed company')}</p>
     <h1>${headline}</h1>
-    <p>${losses.length ? 'It reported a loss in ' + losses.join(', ') + '.' : s.accounts.length ? 'No loss is reported in the accounts here.' : ''} ${last && last.profit !== null ? `Latest profit: ${money(last.profit)}.` : ''}</p>
+    <p>${losses.length ? 'It reported a loss in ' + losses.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : s.accounts.length ? 'No loss is reported in the accounts here.' : ''} ${last && last.profit !== null ? `Latest profit: ${money(last.profit)}.` : ''}</p>
     ${s.notes.length ? `<p class="flag"><a href="#checks" style="color:inherit">${s.notes.length} things in the filings need your attention</a></p>` : ''}
-    ${s.accounts.length ? chart(s.accounts, 'revenue', 'Revenue') + chart(s.accounts, 'profit', 'Profit or loss') + '<p><small>* estimated after a suspected unit error. † later of two filings.</small></p>' : ''}
+    ${today(s.list)}
+    ${s.accounts.length ? chart(s.accounts, 'revenue', 'Revenue') + chart(s.accounts, 'profit', 'Profit or loss') + '<p><small>Estimate: we corrected a likely unit error. Revised: a later filing replaced the first one.</small></p>' : ''}
     <h2 id="checks">What we checked and how we handled it</h2>
-    ${s.notes.map(n => `<p class="flag">${esc(n)}</p>`).join('') || '<p>No problems found by our checks.</p>'}
-    <h2>Year by year</h2><p class="mute">Dates are filing dates, which can be later than the event.</p><br>${timeline}
+    ${s.notes.map(n => `<div class="flag"><h3>${heading(n)}</h3><p>${esc(n)}</p></div>`).join('') || '<p>No problems found by our checks.</p>'}
+    <h2>What happened, year by year</h2><p class="mute">Dates are filing dates, which can be later than the event.</p><br>${timeline}
     <p><small>${s.note ? esc(s.note) : ''}</small></p>`;
 }
 
