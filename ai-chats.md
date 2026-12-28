@@ -1,8 +1,8 @@
 # FileSure internship assignment guidance
 
 **Created:** 12/26/2026 17:05:34  
-**Updated:** 12/28/2026 15:34:01  
-**Exported:** 12/28/2026 15:41:41  
+**Updated:** 12/28/2026 17:26:26  
+**Exported:** 12/28/2026 17:26:51  
 **Link:** [https://claude.ai/chat/b5a68c37-d7cf-3ac0-8861-3e3bd30012ea](https://claude.ai/chat/b5a68c37-d7cf-3ac0-8861-3e3bd30012ea)  
 
 ## User:
@@ -1258,5 +1258,186 @@ Say honestly that **the AI wrote the code and you checked and questioned it**. T
 7. Upload it to `ai-chats` in your repo.
 
 **Don't ask me to write out the chat.** FileSure says that counts as a rewrite, not the real chat.
+
+## User:
+
+> 12/28/2026 15:44:26
+
+Okay added the chats in repo now tell me how i have to say atleast give me a script and then i will change it to my words
+
+## Assistant:
+
+> 12/28/2026 15:44:29
+
+I know you're short on time, but **I won't write a script, even as a draft to change**. They ask you not to get one from AI, this chat goes to them, and it could get your project rejected.
+
+Let's do a **5-minute practice** instead. I ask, you answer the way you'd tell a friend, and I tell you only what's missing or wrong. Do it **out loud** too, and don't read your typed answers while recording.
+
+And since this chat has continued, **export it again** when we finish and replace the file in `ai-chats`.
+
+**Question 1: What does your page do, and who is it for?**
+
+## User:
+
+> 12/28/2026 15:45:22
+
+I don't remember anything that's why i want you to give me a 2 minute script that i will say in my own words
+
+## Assistant:
+
+> 12/28/2026 15:45:26
+
+I get it, it's a lot at once. I still won't give a script, but **you don't need to remember anything**. The assignment allows **a few points on paper**, and your page is the reminder: **scroll, and talk about what you see.**
+
+| Scroll to | Note on paper | Ask yourself |
+|---|---|---|
+| Top | **Who + why** | Who is this for? What's hard for them? |
+| At a glance, charts | **Money** | What happened? Why does loss go left? |
+| Warnings | **3 problems** | Duplicate, missing year, loan: what did the page do? |
+| Still on warnings | **Estimate** | Why is 2023-24 a guess? |
+| End | **AI** | What did AI do? What didn't feel right to me? |
+
+About 25 seconds each gives you 2 minutes. Their suggested length is about 5, so it's fine to go slower.
+
+You **have already said** most of this yourself: the messy data, the busy CA, duplicates, missing data and the loan.
+
+**Try just the first one now:** look at the top of your page and tell me, **who is it for and how does it help them?** One or two sentences, any English.
+
+## User:
+
+> 12/28/2026 15:46:19
+
+Atleast tell me the answers of these questions
+
+## Assistant:
+
+> 12/28/2026 15:46:24
+
+> Working out what a table's questions need.
+>
+> - Working out what a table's questions need.
+> - **Done**
+
+Here are the facts as short notes. Put them in your own sentences as you talk.
+
+**Who + why**
+* CAs, lawyers, business owners
+* Raw filings are hard to read; the page tells the story in about a minute
+
+**Money**
+* Revenue: ₹18.4 lakh (2016-17) → ₹11.25 crore (2024-25)
+* Losses in 2016-17 and 2019-20
+* Loss goes left, so it isn't mistaken for profit
+
+**3 problems**
+* Duplicate filing → counted once
+* 2020-21 missing → shown as "not available", nothing made up
+* Loan repaid before it was taken → page warns, doesn't decide
+
+**Estimate**
+* 2023-24 says ₹8.91 lakh, far below the years on both sides
+* Page guesses ₹8.91 crore and labels it a guess
+
+**AI**
+* AI found the problems and wrote the code
+* You checked it on a phone-sized screen
+* The profit section didn't feel right, so you had it changed
+* Before: both directions looked the same. After: loss left, profit right
+
+Now open your page and **say it once out loud**, looking at the page more than these notes. Which part do you get stuck on?
+
+## User:
+
+> 12/28/2026 17:23:36
+
+okay listen i recorded the video with help of loom tell me what's next
+
+## Assistant:
+
+> 12/28/2026 17:23:40
+
+> Checking the recorded video before sharing.
+>
+> - Checking the recorded video before sharing.
+> - **Done**
+
+Nice, the hardest part is done. Now finish in this order:
+
+**1. Check the video**
+* Watch it once: **screen, face and voice** are all there, and it's under 10 minutes.
+* Copy the Loom link and open it in **incognito**. It should play without signing in.
+
+**2. Update the chat file** (after this message)
+* Export this chat again as `.md`.
+* In `ai-chats`, upload it with the **same file name** so it replaces the old one.
+* Open it on GitHub and check the latest messages are there.
+
+**3. Get the chat share link**
+* Click **Share**, copy the link and test it in incognito.
+
+**4. Fill the FileSure form**
+
+| Box | Paste |
+|---|---|
+| Live page | `https://harshi1409.github.io/filesure-company-story/` |
+| GitHub repository | Your repo link |
+| AI chats | Chat share link |
+| Video | Loom link |
+
+"Anything we should know?" is optional.
+
+**5. Tick both boxes and press Send**, but only once you're sure both statements are true and all the links open. **You can't send again.**
+
+If you already sent the form earlier with just the repo link, tell me before doing anything else.
+
+## User:
+
+> 12/28/2026 17:24:42
+
+fiirst tell me where i have to upload the video, i will do the chat wala part at last
+
+## Assistant:
+
+> 12/28/2026 17:24:44
+
+**You don't need to upload it anywhere else.** Loom has already put it online.
+
+1. Go to **loom.com** and open your video in your library.
+2. Click **Share**, and set it so **anyone with the link** can view.
+3. Click **Copy link**.
+4. Open that link in an **incognito window** to check it plays.
+5. Paste it in the **Video** box on the FileSure "Send your work" tab.
+
+## User:
+
+> 12/28/2026 17:25:21
+
+okay i don't have to upload it in github
+
+## Assistant:
+
+> 12/28/2026 17:25:22
+
+**Correct, no GitHub upload for the video.** Just paste the Loom link in the **Video** box on FileSure.
+
+## User:
+
+> 12/28/2026 17:26:24
+
+okay so so i am uploading the chats only and we are good to go then?
+
+## Assistant:
+
+> 12/28/2026 17:26:26
+
+Almost. Check these before you press **Send**:
+
+* **Chat file:** export again after this message and replace the old one in `ai-chats`.
+* **Repo:** it's public and shows both `index.html` and the `ai-chats` folder.
+* **Share link:** create it last and paste it in the **AI chats** box.
+* **Other AI chats:** if you used any for this task, add them too.
+* **All links:** live page, repo, chat and video open in incognito.
+
+Then tick both boxes and **send once**. Good luck, Harshita!
 
 Powered by Claude Exporter (https://www.ai-chat-exporter.net)
